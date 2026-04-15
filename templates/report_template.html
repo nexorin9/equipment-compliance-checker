@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>医疗设备强检合规检查报告</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", -apple-system, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 头部样式 */
+        .header {
+            background: linear-gradient(135deg, #1890ff, #096dd9);
+            color: white;
+            padding: 30px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(24, 144, 255, 0.3);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .header .date {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        /* 摘要卡片 */
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            text-align: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+
+        .card .number {
+            font-size: 36px;
+            font-weight: bold;
+            color: #1890ff;
+        }
+
+        .card .number.danger {
+            color: #ff4d4f;
+        }
+
+        .card .number.warning {
+            color: #faad14;
+        }
+
+        .card .label {
+            color: #666;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .card.rate .number.green { color: #52c41a; }
+        .card.rate .number.orange { color: #faad14; }
+        .card.rate .number.red { color: #ff4d4f; }
+
+        /* 图表网格 */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+        }
+
+        .chart-card h3 {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 15px;
+            border-left: 4px solid #1890ff;
+            padding-left: 10px;
+        }
+
+        .chart {
+            height: 300px;
+        }
+
+        /* 区块样式 */
+        .section {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .section-header {
+            background: #fafafa;
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .section-header h2 {
+            font-size: 18px;
+            color: #333;
+        }
+
+        /* 表格样式 */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #fafafa;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        td {
+            font-size: 14px;
+        }
+
+        tr:hover {
+            background: #f5f7fa;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* 优先级样式 */
+        .priority-high {
+            color: #ff4d4f;
+            font-weight: bold;
+        }
+
+        .priority-medium {
+            color: #faad14;
+            font-weight: bold;
+        }
+
+        .priority-low {
+            color: #52c41a;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .badge-high {
+            background: #fff1f0;
+            color: #ff4d4f;
+        }
+
+        .badge-medium {
+            background: #fffbe6;
+            color: #faad14;
+        }
+
+        .badge-low {
+            background: #f6ffed;
+            color: #52c41a;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .empty-state h3 {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        /* 页脚 */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-size: 12px;
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 8px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .card .number {
+                font-size: 28px;
+            }
+        }
+
+        /* 统计摘要小卡片 */
+        .stats-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 15px 20px;
+            background: #fafafa;
+            border-top: 1px solid #eee;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .stat-item .value {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-item.danger .value {
+            color: #ff4d4f;
+        }
+
+        .stat-item.warning .value {
+            color: #faad14;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>医疗设备强检合规检查报告</h1>
+            <div class="date">检查日期: {{ current_date }}</div>
+        </div>
+
+        <!-- 摘要卡片 -->
+        <div class="summary-cards">
+            <div class="card rate">
+                <div class="number {% if compliance_rate >= 90 %}green{% elif compliance_rate >= 70 %}orange{% else %}red{% endif %}">
+                    {{ compliance_rate }}%
+                </div>
+                <div class="label">合规率</div>
+            </div>
+            <div class="card">
+                <div class="number">{{ total_records }}</div>
+                <div class="label">设备总数</div>
+            </div>
+            <div class="card">
+                <div class="number danger">{{ summary.get('违规总数', 0) }}</div>
+                <div class="label">违规总数</div>
+            </div>
+            <div class="card">
+                <div class="number warning">{{ summary.get('高优先级违规数', 0) }}</div>
+                <div class="label">高优先级违规</div>
+            </div>
+        </div>
+
+        <!-- 统计详情 -->
+        {% if violations %}
+        <div class="section">
+            <div class="section-header">
+                <h2>统计摘要</h2>
+            </div>
+            <div class="stats-row">
+                <div class="stat-item">
+                    <span>漏检:</span>
+                    <span class="value">{{ summary.get('漏检数', 0) }}</span>
+                </div>
+                <div class="stat-item">
+                    <span>不合格在用:</span>
+                    <span class="value danger">{{ summary.get('不合格在用数', 0) }}</span>
+                </div>
+                <div class="stat-item">
+                    <span>免检条件不符:</span>
+                    <span class="value warning">{{ summary.get('免检条件不符数', 0) }}</span>
+                </div>
+                <div class="stat-item">
+                    <span>设备未在目录中:</span>
+                    <span class="value">{{ summary.get('设备未在目录中数', 0) }}</span>
+                </div>
+                <div class="stat-item">
+                    <span>高优先级:</span>
+                    <span class="value danger">{{ summary.get('高优先级违规数', 0) }}</span>
+                </div>
+                <div class="stat-item">
+                    <span>中优先级:</span>
+                    <span class="value warning">{{ summary.get('中优先级违规数', 0) }}</span>
+                </div>
+                <div class="stat-item">
+                    <span>低优先级:</span>
+                    <span class="value">{{ summary.get('低优先级违规数', 0) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 图表区域 -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>违规类型分布</h3>
+                <div class="chart" id="pie-chart"></div>
+            </div>
+            <div class="chart-card">
+                <h3>按设备类别统计</h3>
+                <div class="chart" id="category-chart"></div>
+            </div>
+        </div>
+
+        <!-- 违规详情清单 -->
+        <div class="section">
+            <div class="section-header">
+                <h2>违规详情清单</h2>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>序号</th>
+                        <th>设备编号</th>
+                        <th>设备名称</th>
+                        <th>设备类别</th>
+                        <th>违规类型</th>
+                        <th>违规描述</th>
+                        <th>优先级</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in violations %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ v.record.device_no }}</td>
+                        <td>{{ v.record.device_name }}</td>
+                        <td>{{ v.record.device_category }}</td>
+                        <td>{{ v.violation_type.value }}</td>
+                        <td>{{ v.description }}</td>
+                        <td>
+                            <span class="badge badge-{% if v.priority == 1 %}high{% elif v.priority == 2 %}medium{% else %}low{% endif %}">
+                                {{ get_priority_label(v.priority) }}优先级
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 按设备类别分组 -->
+        {% for category, items in grouped_by_category.items() %}
+        <div class="section">
+            <div class="section-header">
+                <h2>{{ category }} - {{ items|length }} 项违规</h2>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>设备编号</th>
+                        <th>设备名称</th>
+                        <th>型号</th>
+                        <th>违规类型</th>
+                        <th>违规描述</th>
+                        <th>优先级</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in items %}
+                    <tr>
+                        <td>{{ v.record.device_no }}</td>
+                        <td>{{ v.record.device_name }}</td>
+                        <td>{{ v.record.model or '-' }}</td>
+                        <td>{{ v.violation_type.value }}</td>
+                        <td>{{ v.description }}</td>
+                        <td>
+                            <span class="badge badge-{% if v.priority == 1 %}high{% elif v.priority == 2 %}medium{% else %}low{% endif %}">
+                                {{ get_priority_label(v.priority) }}优先级
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endfor %}
+
+        {% else %}
+        <!-- 无违规状态 -->
+        <div class="section">
+            <div class="empty-state">
+                <div class="icon">&#10004;</div>
+                <h3>恭喜！未发现违规项</h3>
+                <p>所有设备均符合强检要求</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 页脚 -->
+        <div class="footer">
+            <p>医疗设备强检合规自检与漏项预警系统 | 生成时间: {{ current_date }}</p>
+        </div>
+    </div>
+
+    <script>
+        {% if violations %}
+        // 违规类型饼图
+        var pieChart = echarts.init(document.getElementById('pie-chart'));
+        pieChart.setOption({
+            tooltip: {
+                trigger: 'item',
+                formatter: '{b}: {c} ({d}%)'
+            },
+            legend: {
+                bottom: 10,
+                left: 'center'
+            },
+            series: [{
+                type: 'pie',
+                radius: ['40%', '70%'],
+                avoidLabelOverlap: false,
+                itemStyle: {
+                    borderRadius: 10,
+                    borderColor: '#fff',
+                    borderWidth: 2
+                },
+                label: {
+                    show: true,
+                    formatter: '{b}: {c}'
+                },
+                data: {{ pie_data | tojson }}
+            }]
+        });
+
+        // 设备类别柱状图
+        var categoryChart = echarts.init(document.getElementById('category-chart'));
+        categoryChart.setOption({
+            tooltip: {
+                trigger: 'axis'
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: {{ category_data | map(attribute='name') | list | tojson }},
+                axisLabel: {
+                    rotate: 30,
+                    interval: 0
+                }
+            },
+            yAxis: {
+                type: 'value',
+                name: '违规数量'
+            },
+            series: [{
+                type: 'bar',
+                data: {{ category_data | map(attribute='value') | list | tojson }},
+                itemStyle: {
+                    color: '#1890ff'
+                },
+                barWidth: '50%'
+            }]
+        });
+        {% endif %}
+
+        // 响应式调整
+        window.addEventListener('resize', function() {
+            {% if violations %}
+            if (typeof pieChart !== 'undefined') pieChart.resize();
+            if (typeof categoryChart !== 'undefined') categoryChart.resize();
+            {% endif %}
+        });
+    </script>
+</body>
+</html>
